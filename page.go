@@ -847,8 +847,10 @@ func (p *Page) WaitIdle(timeout time.Duration) (err error) {
 // WaitRepaint waits until the next repaint.
 // Doc: https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame
 func (p *Page) WaitRepaint() error {
-	// we use root here because iframe doesn't trigger requestAnimationFrame
-	_, err := p.root.Eval(`() => new Promise(r => requestAnimationFrame(r))`)
+	// we use root here because iframe doesn't trigger requestAnimationFrame. The root page is
+	// given this page's context, or the wait has no deadline: a tab that isn't painting (a
+	// headless tab that isn't in front) never fires the frame, and the caller hangs forever.
+	_, err := p.root.Context(p.ctx).Eval(`() => new Promise(r => requestAnimationFrame(r))`)
 	return err
 }
 
